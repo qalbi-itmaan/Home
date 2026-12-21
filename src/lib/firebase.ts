@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, getDocs, setDoc, doc, query, where, Timestamp } from 'firebase/firestore';
+import { getFirestore, collection, getDocs, getDoc, setDoc, doc, query, where, Timestamp } from 'firebase/firestore';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 
 // Firebase configuration loaded securely from environment variables (Vite .env or CI/CD secrets).
@@ -277,6 +277,26 @@ export async function getPublishedFormations(_forceRefresh = false): Promise<For
     }
   }
   return [];
+}
+
+export async function getFormationDocById(id: string): Promise<Formation | null> {
+  if (!id) return null;
+  try {
+    const config = getConfig();
+    if (config.apiKey && config.projectId) {
+      await ensureAuthenticated();
+      const docSnap = await getDoc(doc(db, 'services', id));
+      if (docSnap.exists()) {
+        return {
+          id: docSnap.id,
+          ...docSnap.data(),
+        } as Formation;
+      }
+    }
+  } catch (error) {
+    console.warn('Error fetching formation document from Firebase:', error);
+  }
+  return null;
 }
 
 export async function getFormationById(id: string): Promise<Formation | null> {

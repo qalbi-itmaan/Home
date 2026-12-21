@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
-import { db, getFormationById } from '../lib/firebase';
+import { db, getFormationDocById } from '../lib/firebase';
 
 interface StudentSpaceModalProps {
   isOpen: boolean;
@@ -127,7 +127,7 @@ export function StudentSpaceModal({ isOpen, onClose }: StudentSpaceModalProps) {
 
       if (inscriptionData.formationId) {
         try {
-          const form = await getFormationById(inscriptionData.formationId);
+          const form = await getFormationDocById(inscriptionData.formationId);
           if (form) {
             if (!driveLink) driveLink = (form as any).driveLink || '';
             if (!youtubeLink) youtubeLink = (form as any).youtubeLink || '';

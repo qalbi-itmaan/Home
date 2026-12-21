@@ -5,7 +5,7 @@ import InscriptionModal from '../components/InscriptionModal';
 import { getPublishedFormations, getCategoryLabel, pickLocalizedText, type Formation } from '../lib/firebase';
 import { 
   GraduationCap, Clock, ArrowRight, Search, 
-  User, Loader2
+  User, Loader2, Calendar
 } from 'lucide-react';
 
 export default function FormationsPage() {
@@ -190,6 +190,45 @@ export default function FormationsPage() {
                       <p className="formation-card-desc">
                         {desc}
                       </p>
+
+                      {f.openSessions && f.openSessions.length > 0 && (() => {
+                        const nextSession = f.openSessions[0];
+                        const rem = nextSession.capacity && nextSession.capacity > 0
+                          ? Math.max(0, nextSession.capacity - (nextSession.enrolled || 0))
+                          : null;
+                        const extraCount = f.openSessions.length - 1;
+                        return (
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '8px',
+                            flexWrap: 'wrap',
+                            padding: '8px 10px',
+                            marginBottom: '12px',
+                            borderRadius: '10px',
+                            background: rem === 0 ? 'rgba(239, 68, 68, 0.08)' : 'rgba(16, 185, 129, 0.08)',
+                            border: `1px solid ${rem === 0 ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)'}`,
+                            fontSize: '0.78rem',
+                            fontWeight: 600,
+                            color: 'var(--text-primary)',
+                          }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                              <Calendar size={13} color={rem === 0 ? '#dc2626' : '#059669'} />
+                              {nextSession.startDate}
+                              {nextSession.schedule ? ` • ${nextSession.schedule}` : ''}
+                              {extraCount > 0 ? ` (+${extraCount})` : ''}
+                            </span>
+                            {rem !== null && (
+                              <span style={{ color: rem === 0 ? '#dc2626' : '#059669', fontWeight: 700 }}>
+                                {rem === 0
+                                  ? (lang === 'ar' ? 'مكتملة' : lang === 'en' ? 'Full' : 'Complet')
+                                  : (lang === 'ar' ? `${rem} مقاعد` : lang === 'en' ? `${rem} left` : `${rem} place${rem > 1 ? 's' : ''}`)}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       <div className="formation-footer">
                         <div className="formation-footer-price-row">

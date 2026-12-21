@@ -8,7 +8,8 @@ import { getFormationById, getPublishedFormations, getCategoryLabel, pickLocaliz
 import { 
   GraduationCap, Clock, Award, Star, CheckCircle, ChevronDown, 
   ChevronUp, Heart, Video, FileText, Smartphone, ShieldCheck, 
-  Share2, ArrowRight, ArrowLeft, Play, X, Loader2, MessageCircle, Sparkles
+  Share2, ArrowRight, ArrowLeft, Play, X, Loader2, MessageCircle, Sparkles,
+  Calendar, MapPin, Users
 } from 'lucide-react';
 
 export default function FormationDetailPage() {
@@ -424,22 +425,59 @@ export default function FormationDetailPage() {
               {/* Formateur Bio */}
               <div style={{ marginBottom: '40px' }}>
                 <h2 style={{ marginBottom: '16px' }}>{t('detail.your_instructor')}</h2>
-                <div className="card" style={{ padding: '24px', borderRadius: '24px', display: 'flex', gap: '20px', alignItems: 'center' }}>
-                  <img 
-                    src="./assets/images/oum-dorra-cherichi.webp" 
-                    alt={t('about.founder_name')} 
-                    style={{ width: '90px', height: '90px', borderRadius: '50%', objectFit: 'cover' }}
-                  />
-                  <div>
-                    <h3 style={{ fontSize: '1.2rem', marginBottom: '4px' }}>{t('about.founder_name')} ✓</h3>
-                    <div style={{ color: 'var(--bleu)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
-                      {t('detail.instructor_title')}
+                {(() => {
+                  const sessionInstructor = formation.openSessions?.find(s => s.instructor && s.instructor.trim())?.instructor?.trim() || '';
+                  const isCustomInstructor = sessionInstructor.length > 0 && !/cherichi|dorra|درة|شريشي/i.test(sessionInstructor);
+                  if (isCustomInstructor) {
+                    return (
+                      <div className="card" style={{ padding: '24px', borderRadius: '24px', display: 'flex', gap: '20px', alignItems: 'center' }}>
+                        <div style={{
+                          width: '72px',
+                          height: '72px',
+                          borderRadius: '50%',
+                          background: 'var(--bleu-clair)',
+                          color: 'var(--bleu)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '1.75rem',
+                          fontWeight: 800,
+                          flexShrink: 0,
+                        }}>
+                          {sessionInstructor.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <h3 style={{ fontSize: '1.2rem', marginBottom: '4px' }}>{sessionInstructor}</h3>
+                          <div style={{ color: 'var(--bleu)', fontSize: '0.9rem', fontWeight: 600 }}>
+                            {lang === 'ar'
+                              ? 'مدرب / مدربة معتمد(ة) — مركز قلبي اطمأن'
+                              : lang === 'en'
+                              ? 'Certified Trainer — Centre Qalbi Itmaan'
+                              : 'Formateur / Formatrice — Centre Qalbi Itmaan'}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="card" style={{ padding: '24px', borderRadius: '24px', display: 'flex', gap: '20px', alignItems: 'center' }}>
+                      <img 
+                        src="./assets/images/oum-dorra-cherichi.webp" 
+                        alt={t('about.founder_name')} 
+                        style={{ width: '90px', height: '90px', borderRadius: '50%', objectFit: 'cover' }}
+                      />
+                      <div>
+                        <h3 style={{ fontSize: '1.2rem', marginBottom: '4px' }}>{t('about.founder_name')} ✓</h3>
+                        <div style={{ color: 'var(--bleu)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                          {t('detail.instructor_title')}
+                        </div>
+                        <p style={{ fontSize: '0.9rem' }}>
+                          {t('detail.instructor_bio')}
+                        </p>
+                      </div>
                     </div>
-                    <p style={{ fontSize: '0.9rem' }}>
-                      {t('detail.instructor_bio')}
-                    </p>
-                  </div>
-                </div>
+                  );
+                })()}
               </div>
             </div>
 
@@ -572,6 +610,68 @@ export default function FormationDetailPage() {
                   </div>
                 )}
 
+                {formation.openSessions && formation.openSessions.length > 0 && (
+                  <div style={{ marginBottom: '18px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                      {lang === 'ar' ? 'الجلسات المفتوحة' : lang === 'en' ? 'Open Sessions' : 'Sessions ouvertes'}
+                    </div>
+                    {formation.openSessions.map((s) => {
+                      const rem = s.capacity && s.capacity > 0
+                        ? Math.max(0, s.capacity - (s.enrolled || 0))
+                        : null;
+                      return (
+                        <div
+                          key={s.id}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '12px',
+                            background: rem === 0 ? 'rgba(239, 68, 68, 0.06)' : 'rgba(16, 185, 129, 0.07)',
+                            border: `1px solid ${rem === 0 ? 'rgba(239, 68, 68, 0.25)' : 'rgba(16, 185, 129, 0.22)'}`,
+                            fontSize: '0.82rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '4px',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontWeight: 700 }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                              <Calendar size={13} color={rem === 0 ? '#dc2626' : '#059669'} />
+                              {s.startDate}{s.endDate ? ` → ${s.endDate}` : ''}
+                            </span>
+                            {rem !== null && (
+                              <span style={{
+                                fontSize: '0.72rem',
+                                padding: '2px 7px',
+                                borderRadius: '999px',
+                                background: rem === 0 ? 'rgba(239,68,68,0.14)' : 'rgba(16,185,129,0.14)',
+                                color: rem === 0 ? '#dc2626' : '#059669',
+                              }}>
+                                {rem === 0
+                                  ? (lang === 'ar' ? 'مكتملة' : lang === 'en' ? 'Full' : 'Complet')
+                                  : (lang === 'ar' ? `${rem} مقاعد متبقية` : lang === 'en' ? `${rem} seats left` : `${rem} place${rem > 1 ? 's' : ''}`)}
+                              </span>
+                            )}
+                          </div>
+                          {(s.schedule || s.location) && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', color: 'var(--text-secondary)', fontSize: '0.78rem' }}>
+                              {s.schedule && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <Clock size={12} /> {s.schedule}
+                                </span>
+                              )}
+                              {s.location && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <MapPin size={12} /> {s.location}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <button 
                   className="btn btn-primary btn-lg" 
                   style={{ width: '100%', marginBottom: '10px' }}
@@ -610,12 +710,44 @@ export default function FormationDetailPage() {
                 </div>
 
                 <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Video size={16} color="var(--succes)" /> {t('detail.lifetime_access')}</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><CheckCircle size={16} color="var(--succes)" /> {t('detail.hd_videos')}</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Clock size={16} color="var(--succes)" /> {formation.duration}h</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><FileText size={16} color="var(--succes)" /> {t('detail.pdf_downloads')}</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Smartphone size={16} color="var(--succes)" /> {t('detail.mobile_access')}</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Award size={16} color="var(--succes)" /> {t('detail.certif_name')}</li>
+                  {formation.type === 'presentiel' ? (
+                    <>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <MapPin size={16} color="var(--succes)" />
+                        {lang === 'ar' ? 'حصص حضورية تطبيقية في المركز' : lang === 'en' ? 'In-person practical sessions at the center' : 'Sessions présentielles pratiques au centre'}
+                      </li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Clock size={16} color="var(--succes)" /> {formation.duration}h</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <FileText size={16} color="var(--succes)" />
+                        {lang === 'ar' ? 'ملفات ومطبوعات بيداغوجية' : lang === 'en' ? 'Printed training handouts' : 'Supports pédagogiques remis en séance'}
+                      </li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <Users size={16} color="var(--succes)" />
+                        {lang === 'ar' ? 'فوج محدود العدد لمرافقة أفضل' : lang === 'en' ? 'Small group for closer guidance' : 'Groupe à effectif limité'}
+                      </li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Award size={16} color="var(--succes)" /> {t('detail.certif_name')}</li>
+                    </>
+                  ) : formation.type === 'hybrid' ? (
+                    <>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <MapPin size={16} color="var(--succes)" />
+                        {lang === 'ar' ? 'حصص حضورية + متابعة عن بعد' : lang === 'en' ? 'In-person + online sessions' : 'Sessions en présentiel + accès en ligne'}
+                      </li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Video size={16} color="var(--succes)" /> {t('detail.hd_videos')}</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Clock size={16} color="var(--succes)" /> {formation.duration}h</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><FileText size={16} color="var(--succes)" /> {t('detail.pdf_downloads')}</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Award size={16} color="var(--succes)" /> {t('detail.certif_name')}</li>
+                    </>
+                  ) : (
+                    <>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Video size={16} color="var(--succes)" /> {t('detail.lifetime_access')}</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><CheckCircle size={16} color="var(--succes)" /> {t('detail.hd_videos')}</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Clock size={16} color="var(--succes)" /> {formation.duration}h</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><FileText size={16} color="var(--succes)" /> {t('detail.pdf_downloads')}</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Smartphone size={16} color="var(--succes)" /> {t('detail.mobile_access')}</li>
+                      <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Award size={16} color="var(--succes)" /> {t('detail.certif_name')}</li>
+                    </>
+                  )}
                 </ul>
 
                 <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>

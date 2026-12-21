@@ -25,9 +25,31 @@ export default function InscriptionModal({ formation, onClose }: InscriptionModa
 
   const openSessions = formation?.openSessions || [];
 
+  const getRemainingSeats = (s: { capacity?: number; enrolled?: number }): number | null => {
+    if (typeof s.capacity === 'number' && s.capacity > 0) {
+      return Math.max(0, s.capacity - (s.enrolled || 0));
+    }
+    return null;
+  };
+
+  const formatSeatsLabel = (s: { capacity?: number; enrolled?: number }): string => {
+    const rem = getRemainingSeats(s);
+    if (rem === null) return '';
+    if (rem === 0) return lang === 'ar' ? 'مكتملة' : lang === 'en' ? 'Full' : 'Complet';
+    return lang === 'ar'
+      ? `${rem} مقاعد متبقية`
+      : lang === 'en'
+      ? `${rem} seats left`
+      : `${rem} place${rem > 1 ? 's' : ''} restante${rem > 1 ? 's' : ''}`;
+  };
+
   useEffect(() => {
     if (openSessions.length > 0) {
-      setSelectedSessionId(openSessions[0].id);
+      const firstAvailable = openSessions.find(s => {
+        const rem = getRemainingSeats(s);
+        return rem === null || rem > 0;
+      });
+      setSelectedSessionId((firstAvailable || openSessions[0]).id);
     } else {
       setSelectedSessionId('');
     }
@@ -35,18 +57,34 @@ export default function InscriptionModal({ formation, onClose }: InscriptionModa
 
   if (!formation) return null;
 
+  const chosenSessionObj = openSessions.find(s => s.id === selectedSessionId) || openSessions[0];
+  const chosenSessionRemaining = chosenSessionObj ? getRemainingSeats(chosenSessionObj) : null;
+  const isChosenSessionFull = chosenSessionRemaining === 0;
+
   const formationTitle = formation.name[lang as 'fr' | 'ar' | 'en'] || formation.name.fr || formation.name.ar || (formation.name as any)?.en || '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
 
+    if (isChosenSessionFull) {
+      showToast(
+        lang === 'ar'
+          ? 'عذراً، هذه الجلسة مكتملة العدد.'
+          : lang === 'en'
+          ? 'Sorry, this session is full.'
+          : 'Désolé, cette session est complète.',
+        'error'
+      );
+      return;
+    }
+
     if (!customerName.trim() || !customerPhone.trim()) {
       showToast(t('form.error.required'), 'error');
       return;
     }
 
-    const chosenSession = openSessions.find(s => s.id === selectedSessionId) || openSessions[0];
+    const chosenSession = chosenSessionObj;
     const sessionNameStr = chosenSession
       ? `${chosenSession.startDate || ''}${chosenSession.endDate ? ` / ${chosenSession.endDate}` : ''}${chosenSession.schedule ? ` (${chosenSession.schedule})` : ''}`.trim()
       : undefined;
@@ -189,15 +227,34 @@ export default function InscriptionModal({ formation, onClose }: InscriptionModa
                     <div style={{
                       padding: '10px 14px',
                       borderRadius: '12px',
-                      background: 'rgba(16, 185, 129, 0.08)',
-                      border: '1px solid rgba(16, 185, 129, 0.25)',
+                      background: isChosenSessionFull ? 'rgba(239, 68, 68, 0.08)' : 'rgba(16, 185, 129, 0.08)',
+                      border: `1px solid ${isChosenSessionFull ? 'rgba(239, 68, 68, 0.3)' : 'rgba(16, 185, 129, 0.25)'}`,
                       color: 'var(--text-primary)',
                       fontSize: '0.9rem',
-                      fontWeight: 600
+                      fontWeight: 600,
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '8px',
+                      flexWrap: 'wrap',
                     }}>
-                      📅 {openSessions[0].startDate}
-                      {openSessions[0].endDate ? ` → ${openSessions[0].endDate}` : ''}
-                      {openSessions[0].schedule ? ` • ${openSessions[0].schedule}` : ''}
+                      <span>
+                        📅 {openSessions[0].startDate}
+                        {openSessions[0].endDate ? ` → ${openSessions[0].endDate}` : ''}
+                        {openSessions[0].schedule ? ` • ${openSessions[0].schedule}` : ''}
+                      </span>
+                      {formatSeatsLabel(openSessions[0]) && (
+                        <span style={{
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          background: isChosenSessionFull ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)',
+                          color: isChosenSessionFull ? '#dc2626' : '#059669',
+                        }}>
+                          {formatSeatsLabel(openSessions[0])}
+                        </span>
+                      )}
                     </div>
                   ) : (
                     <select
@@ -205,12 +262,25 @@ export default function InscriptionModal({ formation, onClose }: InscriptionModa
                       value={selectedSessionId}
                       onChange={(e) => setSelectedSessionId(e.target.value)}
                     >
-                      {openSessions.map(s => (
-                        <option key={s.id} value={s.id}>
-                          {s.startDate}{s.endDate ? ` → ${s.endDate}` : ''}{s.schedule ? ` (${s.schedule})` : ''}
-                        </option>
-                      ))}
+                      {openSessions.map(s => {
+                        const seats = formatSeatsLabel(s);
+                        const rem = getRemainingSeats(s);
+                        return (
+                          <option key={s.id} value={s.id} disabled={rem === 0}>
+                            {s.startDate}{s.endDate ? ` → ${s.endDate}` : ''}{s.schedule ? ` (${s.schedule})` : ''}{seats ? ` — ${seats}` : ''}
+                          </option>
+                        );
+                      })}
                     </select>
+                  )}
+                  {isChosenSessionFull && (
+                    <p style={{ margin: '8px 0 0 0', fontSize: '0.82rem', color: '#dc2626', fontWeight: 600 }}>
+                      {lang === 'ar'
+                        ? 'هذه الجلسة مكتملة العدد حالياً. يرجى اختيار جلسة أخرى أو التواصل معنا.'
+                        : lang === 'en'
+                        ? 'This session is currently full. Please select another session or contact us.'
+                        : 'Cette session est actuellement complète. Veuillez choisir une autre session ou nous contacter.'}
+                    </p>
                   )}
                 </div>
               )}
@@ -274,8 +344,12 @@ export default function InscriptionModal({ formation, onClose }: InscriptionModa
                 <button type="button" className="btn btn-secondary" onClick={handleResetAndClose}>
                   {t('expert_modal.close')}
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? <Loader2 size={18} /> : t('detail.enroll_now')}
+                <button type="submit" className="btn btn-primary" disabled={submitting || isChosenSessionFull}>
+                  {submitting
+                    ? <Loader2 size={18} />
+                    : isChosenSessionFull
+                    ? (lang === 'ar' ? 'مكتملة' : lang === 'en' ? 'Full' : 'Complet')
+                    : t('detail.enroll_now')}
                 </button>
               </div>
             </form>
